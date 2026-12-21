@@ -36,9 +36,15 @@ export function useEmployees() {
             headers: { Prefer: 'return=representation' },
             body: JSON.stringify(payload),
         })
+
+        if (!ok) {
+            notifyTransaction(false, 'Employee added', 'Failed to add employee')
+            return
+        }
+
         const next: Employee = data?.[0] ?? { id: crypto.randomUUID(), ...payload }
         setEmployees((prev) => sortByFirstName([...prev, next]))
-        notifyTransaction(ok, 'Employee added', 'Failed to add employee')
+        notifyTransaction(true, 'Employee added', 'Failed to add employee')
     }
 
     const updateEmployee = async (id: string, values: EmployeeFormValues) => {
@@ -57,14 +63,26 @@ export function useEmployees() {
             headers: { Prefer: 'return=representation' },
             body: JSON.stringify(payload),
         })
+
+        if (!ok) {
+            notifyTransaction(false, 'Employee updated', 'Failed to update employee')
+            return
+        }
+
         setEmployees((prev) => sortByFirstName(prev.map((emp) => (emp.id === id ? { ...emp, ...payload } : emp))))
-        notifyTransaction(ok, 'Employee updated', 'Failed to update employee')
+        notifyTransaction(true, 'Employee updated', 'Failed to update employee')
     }
 
     const deleteEmployee = async (id: string) => {
         const { ok } = await supabaseRest<null>(`${EMPLOYEE_TABLE}?id=eq.${encodeURIComponent(id)}`, { method: 'DELETE' })
+
+        if (!ok) {
+            notifyTransaction(false, 'Employee deleted', 'Failed to delete employee')
+            return
+        }
+
         setEmployees((prev) => prev.filter((emp) => emp.id !== id))
-        notifyTransaction(ok, 'Employee deleted', 'Failed to delete employee')
+        notifyTransaction(true, 'Employee deleted', 'Failed to delete employee')
     }
 
     return { employees, loading, addEmployee, updateEmployee, deleteEmployee }
